@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type KeyboardEvent } from 'react'
+import type { CommitId } from '../git/model'
 import type { GraphLayout } from '../graph/layout'
 
 const LANE_COLOR_COUNT = 6
@@ -30,9 +31,13 @@ interface GraphViewProps {
   readonly layout: GraphLayout
   /** スクリーンリーダー向けのグラフの名前。 */
   readonly label: string
+  /** 選んでいるコミット (詳細を出しているもの)。 */
+  readonly selected?: CommitId | null
+  /** コミットを選んだ (クリック・Enter・Space)。もう一度選ぶと閉じる。 */
+  readonly onSelect?: (id: CommitId) => void
 }
 
-export function GraphView({ layout, label }: GraphViewProps) {
+export function GraphView({ layout, label, selected = null, onSelect }: GraphViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   // 線が重なったときに main (レーン 0) が一番上に見えるように、番号の大きいレーンから先に描く
   const edgesBackToFront = [...layout.edges].sort((a, b) => b.lane - a.lane)
@@ -47,7 +52,7 @@ export function GraphView({ layout, label }: GraphViewProps) {
     <div className="graph-scroll" ref={scrollRef}>
       <svg
         className="graph"
-        role="img"
+        role={onSelect ? 'group' : 'img'}
         aria-label={label}
         width={layout.width}
         height={layout.height}
@@ -65,8 +70,27 @@ export function GraphView({ layout, label }: GraphViewProps) {
         {layout.nodes.map((node) => (
           <g
             key={node.id}
-            className={node.reachable ? 'node-group' : 'node-group unreachable'}
+            className={[
+              'node-group',
+              node.reachable ? '' : 'unreachable',
+              onSelect ? 'selectable' : '',
+              node.id === selected ? 'selected' : '',
+            ].filter(Boolean).join(' ')}
             style={{ transform: `translate(${node.x}px, ${node.y}px)` }}
+            {...(onSelect
+              ? {
+                  role: 'button',
+                  tabIndex: 0,
+                  'aria-label': `${node.id}: ${node.message} の詳細`,
+                  'aria-pressed': node.id === selected,
+                  onClick: () => onSelect(node.id),
+                  onKeyDown: (event: KeyboardEvent<SVGGElement>) => {
+                    if (event.key !== 'Enter' && event.key !== ' ') return
+                    event.preventDefault()
+                    onSelect(node.id)
+                  },
+                }
+              : {})}
           >
             <g className="node-enter">
               <title>

@@ -1,8 +1,10 @@
-import { useMemo, type ReactNode } from 'react'
-import { getCommit, type Repo } from '../git/model'
+import { useMemo, useState, type ReactNode } from 'react'
+import { getCommit, type Commit, type CommitId, type Repo } from '../git/model'
 import { changedPaths } from '../git/tree'
 import { computeLayout, computeRemoteLayout } from '../graph/layout'
+import { commitDetail } from '../view/commitDetail'
 import { hookRows, remoteNames, stagedFiles, workdirFiles, worktreeRows } from '../view/workspace'
+import { CommitDetailPanel } from './CommitDetailPanel'
 import { FileArea } from './FileArea'
 import { GraphView } from './GraphView'
 
@@ -50,7 +52,37 @@ function OperationBanner({ repo }: { readonly repo: Repo }) {
   )
 }
 
-export function Workspace({ repo }: { readonly repo: Repo }) {
+/** 選んでいるコミット: どのグラフ (ローカルは null、リモートはその名前) の、どのコミットか。 */
+interface Selection {
+  readonly remote: string | null
+  readonly id: CommitId
+}
+
+interface WorkspaceProps {
+  readonly repo: Repo
+  /** コマンドを入力欄に入れる (コミットの詳細の「入力欄に入れる」)。 */
+  readonly onInsert?: (command: string) => void
+}
+
+export function Workspace({ repo, onInsert }: WorkspaceProps) {
+  const [selection, setSelection] = useState<Selection | null>(null)
+  const select = (remote: string | null, id: CommitId) =>
+    setSelection((current) => (current?.remote === remote && current.id === id ? null : { remote, id }))
+  /** そのグラフで選んでいるコミットの詳細 (取り消しなどでコミットが消えていたら出さない)。 */
+  const detailFor = (remote: string | null, commits: Readonly<Record<CommitId, Commit>>) => {
+    if (selection?.remote !== remote) return null
+    const detail = commitDetail(commits, selection.id)
+    return (
+      detail && (
+        <CommitDetailPanel
+          detail={detail}
+          onClose={() => setSelection(null)}
+          onInsert={remote === null ? onInsert : undefined}
+        />
+      )
+    )
+  }
+
   const local = useMemo(() => computeLayout(repo), [repo])
   const remotes = useMemo(
     () =>
@@ -89,7 +121,13 @@ export function Workspace({ repo }: { readonly repo: Repo }) {
         <span>git restore --staged / reset ↑</span>
       </Flow>
       <Area title="ローカルリポジトリ" hint="手元のコミットの履歴" className="area-graph">
-        <GraphView layout={local} label="ローカルリポジトリのコミットグラフ" />
+        <GraphView
+          layout={local}
+          label="ローカルリポジトリのコミットグラフ (コミットを選ぶと詳細を表示)"
+          selected={selection?.remote === null ? selection.id : null}
+          onSelect={(id) => select(null, id)}
+        />
+        {detailFor(null, repo.commits)}
       </Area>
       {remotes.length > 0 && (
         <Flow>
@@ -99,7 +137,13 @@ export function Workspace({ repo }: { readonly repo: Repo }) {
       )}
       {remotes.map(({ name, url, layout }) => (
         <Area key={name} title={`リモートリポジトリ (${name})`} hint={url} className="area-graph">
-          <GraphView layout={layout} label={`リモートリポジトリ ${name} のコミットグラフ`} />
+          <GraphView
+            layout={layout}
+            label={`リモートリポジトリ ${name} のコミットグラフ (コミットを選ぶと詳細を表示)`}
+            selected={selection?.remote === name ? selection.id : null}
+            onSelect={(id) => select(name, id)}
+          />
+          {detailFor(name, repo.remotes[name]?.commits ?? {})}
         </Area>
       ))}
       {many && (

@@ -82,6 +82,14 @@ const DESCRIPTIONS: Readonly<Record<Mode, string>> = {
   puzzle: '目標と同じ履歴になるように、コマンドを入力しよう',
 }
 
+/** 自由に試すモードで、ログが空のときに並べる例 (押すと入力欄に入る)。上から順に実行すると、変更をコミットしてブランチを作れる。 */
+const FREE_EXAMPLES: readonly string[] = [
+  'echo "hello" >> README.md',
+  'git add README.md',
+  'git commit -m "README を更新"',
+  'git switch -c feature',
+]
+
 export default function App() {
   const puzzles = useMemo(() => PUZZLES.map(buildPuzzle), [])
   const [initial] = useState(() => restoreFromHash(currentHash(), puzzles))
@@ -358,7 +366,8 @@ export default function App() {
               onSave={(text) => run(editorSaveCommand(text === active.editor?.text ? undefined : text))}
             />
           )}
-          <Workspace repo={active} />
+          {/* モードやお題を変えたら、選んでいたコミットの詳細は閉じる */}
+          <Workspace key={`${mode}:${puzzleIndex}:${lessonIndex}`} repo={active} onInsert={insert} />
         </div>
         <Terminal
           key={mode}
@@ -371,7 +380,12 @@ export default function App() {
           editorOpen={active.editor !== null}
           promptOpen={active.prompt !== null}
           draft={draft}
-          {...(mode === 'free' ? { emptyHint: 'はじめての方は、上の「チュートリアル」から始めましょう。コマンドを入力すると候補が出ます (空の入力欄で ↓ を押すと、最初に試す例が出ます)。' } : {})}
+          {...(mode === 'free'
+            ? {
+                emptyHint: 'はじめての方は、上の「チュートリアル」から始めましょう。コマンドを入力すると候補が出ます (空の入力欄で ↓ を押すと、最初に試す例が出ます)。',
+                examples: FREE_EXAMPLES,
+              }
+            : {})}
         />
       </main>
       {helpOpen && (
