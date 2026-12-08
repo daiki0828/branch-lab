@@ -71,6 +71,7 @@ React + TypeScript + Vite、テストは Vitest。UI の文言は日本語。
 - `src/graph/layout.ts`: グラフの座標を計算する純粋関数。
   x は祖先からの深さ、y はブランチごとのレーン (main が最上段)。どこからもたどれないコミットは後ろのレーンに薄く置く。
 - `src/view/workspace.ts`: 作業ディレクトリとステージに表示するファイル一覧を作る純粋関数。
+  `src/view/commitDetail.ts`: グラフで選んだコミットの詳細 (親・作者・親からの変更) を作る純粋関数。
 - `src/puzzles/`: お題の定義 (`puzzles.ts`) と正解判定 (`match.ts`)。
   お題の目標は「初期状態に解答例を実行した結果」で作り、ID ではなく履歴の形と由来で比べる。
   お題を足したら、解答例で正解になり初期状態では正解にならないことを `puzzles.test.ts` が確かめる。
@@ -86,7 +87,7 @@ React + TypeScript + Vite、テストは Vitest。UI の文言は日本語。
 - `src/terminal/suggest.ts`: 入力欄のコマンドの候補 (`suggest`)。最初に試す例と、ヘルプの例 (`COMMAND_HELP` の examples) から探す。
   説明で探すときは、表記をそろえ (`normalize`)、漢字の骨組み・活用・同じ意味の言葉 (`SYNONYMS`) で言葉の揺れに強くする。
 - `src/theme/theme.ts`: テーマ (自動 / ライト / ダーク)。`<html>` の `data-theme` と `localStorage` (`branch-lab:theme`) を扱い、URL 共有には含めない。
-- `src/components/`: `GraphView` (SVG 描画とアニメーション)、`FileArea`、`Workspace` (4 領域と stash)、
+- `src/components/`: `GraphView` (SVG 描画とアニメーション。コミットを選ぶと `Workspace` が `CommitDetailPanel` を出す)、`FileArea`、`Workspace` (4 領域と stash)、
   `EditorPanel`、`PromptPanel` (-p の質問)、`PuzzlePanel`、`TutorialPanel`、`HelpDialog`、`ShareButton`、`Terminal` (入力欄とログ)。
   `ThemeToggle` はヘッダーのテーマの切り替え (描画前の反映は `index.html` のインラインスクリプト)。
 - `src/App.tsx`: モード (自由に試す / チュートリアル / お題)・`Repo`・実行ログの状態管理。

@@ -26,6 +26,8 @@ interface TerminalProps {
   readonly draft?: { readonly text: string; readonly id: number } | null
   /** ログが空のときに出す案内。 */
   readonly emptyHint?: string
+  /** ログが空のときに並べるコマンドの例 (押すと入力欄に入る。すぐには実行しない)。 */
+  readonly examples?: readonly string[]
 }
 
 /** 差分を出すコマンドかどうか (出力の +/- 行に色を付ける)。 */
@@ -82,7 +84,7 @@ function CommandLine({ command }: { readonly command: string }) {
   )
 }
 
-export function Terminal({ log, onRun, onReset, resetLabel, onUndo, undone = null, editorOpen, promptOpen = false, draft, emptyHint }: TerminalProps) {
+export function Terminal({ log, onRun, onReset, resetLabel, onUndo, undone = null, editorOpen, promptOpen = false, draft, emptyHint, examples = [] }: TerminalProps) {
   const [value, setValue] = useState('')
   const [cursor, setCursor] = useState<number | null>(null)
   // 候補の一覧: 入力に合う候補 (入力が空なら、↓ を押したときだけ最初に試す例)。選んでいる位置と、Esc で閉じたか
@@ -112,6 +114,13 @@ export function Terminal({ log, onRun, onReset, resetLabel, onUndo, undone = nul
     const el = logRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [log])
+
+  // 例のとおりに進めている間 (例にないコマンドを入れるか、全部実行するまで) は、例を出しておく
+  const ran = new Set(log.filter((entry) => entry.ok).map((entry) => entry.command))
+  const following =
+    examples.length > 0 &&
+    log.every((entry) => examples.includes(entry.command)) &&
+    !examples.every((command) => ran.has(command))
 
   // エディタの保存はコマンドの履歴 (↑↓) に入れない
   const history = log.map((entry) => entry.command).filter((command) => parseEditorSave(command) === null)
@@ -229,6 +238,28 @@ export function Terminal({ log, onRun, onReset, resetLabel, onUndo, undone = nul
             {entry.output && <Output entry={entry} />}
           </div>
         ))}
+        {following && (
+          <div className="terminal-examples">
+            <p>まずは順に試してみよう (押すと入力欄に入ります。Enter で実行):</p>
+            <ol>
+              {examples.map((command) => {
+                const done = ran.has(command)
+                return (
+                  <li key={command} className={done ? 'done' : undefined}>
+                    <button type="button" onClick={() => accept({ command, description: '', summary: '' })}>
+                      <code>{command}</code>
+                    </button>
+                    {done && (
+                      <span className="terminal-example-done" aria-label="実行しました">
+                        ✓
+                      </span>
+                    )}
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
+        )}
       </div>
 
       <form className="terminal-form" onSubmit={submit}>
@@ -273,7 +304,7 @@ export function Terminal({ log, onRun, onReset, resetLabel, onUndo, undone = nul
           placeholder={
             editorOpen ? 'エディタを閉じるまで入力できません'
             : promptOpen ? '質問に答える (y / n / q / a / d / s / ?)'
-            : '入力すると候補が出ます (空の欄で ↓ を押すと例)'
+            : 'コマンドを入力 (↓ で例)'
           }
           disabled={editorOpen}
           aria-label="Git コマンド"

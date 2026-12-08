@@ -684,8 +684,19 @@ button.link {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* 狭い画面では、入力欄を画面の下に留めて、打ちながらグラフを見られるようにする */
   .app-main > .terminal {
-    position: static;
+    top: auto;
+    bottom: 0;
+    z-index: 4;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -6px 18px color-mix(in srgb, var(--text) 14%, transparent);
+  }
+
+  .app-main > .terminal .terminal-log {
+    height: 7.5rem;
   }
 }
 
@@ -1020,6 +1031,29 @@ button.link {
   stroke-width: 2;
 }
 
+/* 選べるコミット: クリックや Enter で詳細を出す */
+.node-group.selectable {
+  cursor: pointer;
+}
+
+.node-group.selectable:focus {
+  outline: none;
+}
+
+.node-group.selectable:hover .node,
+.node-group.selectable:focus-visible .node {
+  stroke: var(--accent);
+}
+
+.node-group.selectable:focus-visible .node {
+  stroke-width: 5;
+}
+
+.node-group.selected .node {
+  fill: color-mix(in srgb, var(--accent) 22%, var(--graph-bg));
+  stroke: var(--accent);
+}
+
 .node-enter {
   transform-box: fill-box;
   transform-origin: center;
@@ -1288,6 +1322,49 @@ button:focus-visible {
   white-space: nowrap;
 }
 
+/* ログが空のときに並べる例: 押すと入力欄に入る */
+.terminal-examples {
+  margin-top: 8px;
+  color: var(--text-muted);
+}
+
+.terminal-examples p {
+  margin: 0 0 4px;
+}
+
+.terminal-examples ol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 1.6em;
+}
+
+.terminal-examples button {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  word-break: break-all;
+}
+
+.terminal-examples button:hover {
+  border-color: var(--accent);
+}
+
+.terminal-examples li.done button {
+  opacity: 0.6;
+}
+
+.terminal-example-done {
+  margin-left: 6px;
+  color: var(--lane-2);
+  font-size: 0.8rem;
+}
+
 /* 1つ戻す・リセット: 入力欄の下の小さめのボタン */
 .terminal-actions {
   display: flex;
@@ -1336,4 +1413,110 @@ button:focus-visible {
   .node-group {
     transition: none;
   }
+}
+
+/* ---- コミットの詳細 (グラフでコミットを選んだとき) ---- */
+
+.commit-detail {
+  margin: 0 12px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  background: var(--graph-bg);
+  font-size: 0.88rem;
+}
+
+.commit-detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.commit-detail-id {
+  font-weight: 700;
+}
+
+.commit-detail-meta {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.commit-detail-close {
+  padding: 0 6px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.commit-detail-message {
+  margin: 6px 0;
+  font-family: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.commit-detail-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.commit-detail-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.commit-detail-files li {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.change-status {
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.change-A {
+  background: color-mix(in srgb, var(--lane-2) 18%, transparent);
+  color: var(--lane-2);
+}
+
+.change-M {
+  background: color-mix(in srgb, var(--lane-5) 18%, transparent);
+  color: var(--lane-5);
+}
+
+.change-D {
+  background: color-mix(in srgb, var(--error) 15%, transparent);
+  color: var(--error);
+}
+
+.commit-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.commit-detail-actions button {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.82rem;
+  cursor: pointer;
 }
