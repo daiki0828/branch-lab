@@ -18,6 +18,7 @@ import { LESSONS, isStepDone, lessonStart, stepStartRepo } from './tutorial/less
 import {
   decodeShare,
   encodeShare,
+  replay,
   restoreShare,
   type Mode,
   type RestoredState,
@@ -112,6 +113,8 @@ export default function App() {
   const [shareNotice, setShareNotice] = useState<ShareNotice>(initial.notice)
   const [helpOpen, setHelpOpen] = useState(false)
   const [draft, setDraft] = useState<{ text: string; id: number } | null>(null)
+  /** 直前に取り消したコマンド (そのモードのターミナルに知らせる)。 */
+  const [undone, setUndone] = useState<{ mode: Mode; command: string } | null>(null)
 
   const session = mode === 'free' ? free : mode === 'puzzle' ? puzzle : tutorial
   const setSession = mode === 'free' ? setFree : mode === 'puzzle' ? setPuzzle : setTutorial
@@ -132,6 +135,7 @@ export default function App() {
   }
 
   const run = (command: string) => {
+    setUndone(null)
     const result = executeCommand(session.repo, command)
     setSession({
       repo: result.repo,
@@ -148,7 +152,22 @@ export default function App() {
     }
   }
 
+  // チュートリアルでは、今のステップで入力したコマンドだけを取り消せる
+  const canUndo = session.log.length > (mode === 'tutorial' ? stepStart : 0)
+
+  /** 直前のコマンドを取り消す: ログの始めの状態から、最後のコマンドを除いて実行し直す (共有リンクを開くのと同じ)。 */
+  const undo = () => {
+    const last = session.log.at(-1)
+    if (!canUndo || !last) return
+    const start =
+      mode === 'free' ? createRepo() : mode === 'puzzle' ? built.start : stepStartRepo(lesson, stepBase)
+    const log = session.log.slice(0, -1)
+    setSession({ repo: replay(start, log.map((entry) => entry.command)).repo, log })
+    setUndone({ mode, command: last.command })
+  }
+
   const reset = () => {
+    setUndone(null)
     if (mode === 'tutorial') {
       // 今のステップを始めの状態からやり直す
       setTutorial({ repo: stepStartRepo(lesson, step), log: [] })
@@ -162,6 +181,7 @@ export default function App() {
   const selectLesson = (index: number) => {
     const target = LESSONS[index]
     if (!target) return
+    setUndone(null)
     setLessonIndex(index)
     setTutorial({ repo: lessonStart(target), log: [] })
     setStep(0)
@@ -171,6 +191,7 @@ export default function App() {
 
   const goStep = (index: number) => {
     if (index < 0 || index >= lesson.steps.length || index === step) return
+    setUndone(null)
     setStep(index)
     if (index === step + 1 && stepDone) {
       // 課題を達成して次へ進むときは、自分で作った状態のまま続ける
@@ -199,6 +220,7 @@ export default function App() {
   const selectPuzzle = (index: number) => {
     const target = puzzles[index]
     if (!target) return
+    setUndone(null)
     setPuzzleIndex(index)
     setPuzzle({ repo: target.start, log: [] })
   }
@@ -225,6 +247,7 @@ export default function App() {
       setShareNotice(next.notice)
       if (!next.restored) return
       const loaded = next.restored
+      setUndone(null)
       setMode(loaded.mode)
       if (loaded.mode === 'free') {
         setFree(toSession(loaded))
@@ -343,6 +366,8 @@ export default function App() {
           onRun={run}
           onReset={reset}
           resetLabel={mode === 'free' ? 'リセット' : 'やり直す'}
+          onUndo={canUndo ? undo : undefined}
+          undone={undone?.mode === mode ? undone.command : null}
           editorOpen={active.editor !== null}
           promptOpen={active.prompt !== null}
           draft={draft}

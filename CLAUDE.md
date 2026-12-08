@@ -90,6 +90,8 @@ React + TypeScript + Vite、テストは Vitest。UI の文言は日本語。
   `EditorPanel`、`PromptPanel` (-p の質問)、`PuzzlePanel`、`TutorialPanel`、`HelpDialog`、`ShareButton`、`Terminal` (入力欄とログ)。
   `ThemeToggle` はヘッダーのテーマの切り替え (描画前の反映は `index.html` のインラインスクリプト)。
 - `src/App.tsx`: モード (自由に試す / チュートリアル / お題)・`Repo`・実行ログの状態管理。
+  「1つ戻す」(`undo`) は、ログの始めの状態 (自由: `createRepo`、お題: `start`、チュートリアル: `stepStartRepo(lesson, stepBase)`) から
+  最後のコマンドを除いて `replay` し直す。共有リンクを開くのと同じ結果になる。
 - テストでコマンドを順に実行するときは `src/test/run.ts` の `run` を使う。
 
 新しい Git コマンドを足すときは、まず `model.ts` (または `history.ts` / `remote.ts`) に純粋関数とテストを追加し、

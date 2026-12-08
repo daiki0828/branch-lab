@@ -928,6 +928,7 @@ button.link {
 }
 
 .terminal-form button:disabled,
+.terminal-actions button:disabled,
 .terminal-form input:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -1284,6 +1285,37 @@ button:focus-visible {
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
+  white-space: nowrap;
+}
+
+/* 1つ戻す・リセット: 入力欄の下の小さめのボタン */
+.terminal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.terminal-actions button {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.terminal-undone {
+  /* 狭い画面では、知らせはボタンの下の行に回す */
+  flex: 1 1 14em;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

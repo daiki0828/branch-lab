@@ -14,6 +14,10 @@ interface TerminalProps {
   readonly onRun: (command: string) => void
   readonly onReset: () => void
   readonly resetLabel: string
+  /** 直前のコマンドを取り消す。取り消せるものがないときは undefined。 */
+  readonly onUndo?: (() => void) | undefined
+  /** 直前に取り消したコマンド (取り消したことを知らせる)。 */
+  readonly undone?: string | null
   /** エディタが開いている間は入力できない (Git がエディタを待っているため)。 */
   readonly editorOpen: boolean
   /** git add -p などの質問に答えている間 (入力は答えになる)。 */
@@ -78,7 +82,7 @@ function CommandLine({ command }: { readonly command: string }) {
   )
 }
 
-export function Terminal({ log, onRun, onReset, resetLabel, editorOpen, promptOpen = false, draft, emptyHint }: TerminalProps) {
+export function Terminal({ log, onRun, onReset, resetLabel, onUndo, undone = null, editorOpen, promptOpen = false, draft, emptyHint }: TerminalProps) {
   const [value, setValue] = useState('')
   const [cursor, setCursor] = useState<number | null>(null)
   // 候補の一覧: 入力に合う候補 (入力が空なら、↓ を押したときだけ最初に試す例)。選んでいる位置と、Esc で閉じたか
@@ -153,6 +157,13 @@ export function Terminal({ log, onRun, onReset, resetLabel, editorOpen, promptOp
   // 候補が出ているときは、上下キーで候補を選び、Enter / Tab で入力欄に入れ、Esc で閉じる。
   // 候補が出ていないときは、上下キーで過去に入力したコマンドを呼び出す (空の入力欄で ↓ なら、最初に試す例を出す)
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // 入力欄が空のときの Ctrl+Z (⌘Z) は、直前のコマンドを取り消す (文字があるときは、ふつうの文字の取り消し)
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z' && value === '' && onUndo) {
+      event.preventDefault()
+      closeSuggestions()
+      onUndo()
+      return
+    }
     if (open) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault()
@@ -275,10 +286,27 @@ export function Terminal({ log, onRun, onReset, resetLabel, editorOpen, promptOp
         <button type="submit" className="primary" disabled={editorOpen}>
           実行
         </button>
+      </form>
+      <div className="terminal-actions">
+        <button
+          type="button"
+          onClick={() => {
+            onUndo?.()
+            inputRef.current?.focus()
+          }}
+          disabled={!onUndo}
+          title="直前のコマンドを実行する前の状態に戻します (入力欄が空のときは Ctrl+Z でも)"
+        >
+          <span aria-hidden="true">↶ </span>1つ戻す
+        </button>
         <button type="button" onClick={onReset}>
           {resetLabel}
         </button>
-      </form>
+        <span className="terminal-undone" role="status">
+          {undone !== null &&
+            (parseEditorSave(undone) ? 'エディタでの保存を取り消しました' : <>「<code>{undone}</code>」を取り消しました</>)}
+        </span>
+      </div>
     </section>
   )
 }
